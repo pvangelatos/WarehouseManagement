@@ -78,6 +78,35 @@ public class StockMovementTests
             recordedAt ?? DefaultRecordedAt,
             recordedBy ?? "test user");
 
+    private static StockMovement CreateReversal(
+        StockMovement? original = null,
+        Item? item = null,
+        Location? location = null,
+        string? reason = null,
+        DateOnly? documentDate = null,
+        DateTimeOffset? recordedAt = null,
+        string? recordedBy = null)
+    {
+        item ??= CreateItem();
+        location ??= CreateLocation();
+
+        original ??= CreateReceipt(item: item, location: location);
+
+        reason ??= "reversal reason";
+        documentDate ??= original.DocumentDate;
+        recordedAt ??= DefaultRecordedAt;
+        recordedBy ??= "test user";
+
+        return StockMovement.CreateReversal(
+            original,
+            item,
+            location,
+            reason,
+            documentDate.Value,
+            recordedAt.Value,
+            recordedBy);
+    }
+
     private static Item CreateItem(
        string sku = "VALID-SKU",
        string name = "Valid Item Name",
@@ -1159,6 +1188,50 @@ public class StockMovementTests
     }
 
     [Fact]
+    public void CreateReversal_ValidInput_ReturnsReversalWithAllData()
+    {
+        // Arrange
+        var item = CreateItem();
+        var location = CreateLocation();
+        var original = CreateReceipt(item: item, location: location);
+        string reason = "reversal reason";
+        var documentDate = original.DocumentDate;
+        var recordedAt = DefaultRecordedAt;
+        string recordedBy = "test_user";
+
+        // Act
+        var reversal = StockMovement.CreateReversal(
+            original,
+            item,
+            location,
+            reason,
+            documentDate,
+            recordedAt,
+            recordedBy);
+
+        // Assert
+        Assert.NotEqual(Guid.Empty, reversal.Id);
+        Assert.NotEqual(original.Id, reversal.Id);
+
+        Assert.Equal(original.ItemId, reversal.ItemId);
+        Assert.Equal(original.LocationId, reversal.LocationId);
+        Assert.Equal(MovementType.Reversal, reversal.Type);
+        Assert.Equal(original.Quantity, reversal.Quantity);
+
+        Assert.Equal(documentDate, reversal.DocumentDate);
+        Assert.Equal(recordedAt, reversal.RecordedAt);
+        Assert.Equal(recordedBy, reversal.RecordedBy);
+
+        Assert.Equal(original.Id, reversal.ReversedMovementId);
+        Assert.Equal(MovementType.Receipt, reversal.ReversedMovementType);
+        Assert.Equal(reason, reversal.ReversalReason);
+
+        Assert.Null(reversal.SupplierDocument);
+        Assert.Null(reversal.AdjustmentReason);
+        Assert.Null(reversal.TransferId);
+    }
+
+    [Fact]
     public void Direction_Receipt_ReturnsIn()
     {
         // Act
@@ -1207,5 +1280,41 @@ public class StockMovementTests
         // Assert
         Assert.Equal(MovementDirection.Out, transferOut.Direction);
         Assert.Equal(MovementDirection.In, transferIn.Direction);
+    }
+
+    [Fact]
+    public void Direction_ReversalOfReceipt_ReturnsOut()
+    {
+        // Arrange
+        var item = CreateItem();
+        var location = CreateLocation();
+        var original = CreateReceipt(item: item, location: location);
+
+        // Act
+        var direction = CreateReversal(
+            original: original,
+            item: item,
+            location: location).Direction;
+
+        // Assert
+        Assert.Equal(MovementDirection.Out, direction);
+    }
+
+    [Fact]
+    public void Direction_ReversalOfIssue_ReturnsIn()
+    {
+        // Arrange
+        var item = CreateItem();
+        var location = CreateLocation();
+        var original = CreateIssue(item: item, location: location);
+
+        // Act
+        var direction = CreateReversal(
+            original: original,
+            item: item,
+            location: location).Direction;
+
+        // Assert
+        Assert.Equal(MovementDirection.In, direction);
     }
 }
