@@ -72,10 +72,7 @@ public class StockMovementTests
         StockMovement.CreateTransfer(
             item ?? CreateItem(),
             source ?? CreateLocation(),
-            destination ?? CreateLocation(LocationCode.Create(
-                                LocationCode.MinAisle + 1,
-                                LocationCode.MinBay,
-                                LocationCode.MinLevel)),
+            destination ?? CreateOtherLocation(),
             quantity,
             documentDate ?? DefaultDocumentDate,
             recordedAt ?? DefaultRecordedAt,
@@ -94,6 +91,12 @@ public class StockMovementTests
                                 LocationCode.MinAisle,
                                 LocationCode.MinBay,
                                 LocationCode.MinLevel));
+
+    private static Location CreateOtherLocation() =>
+        CreateLocation(LocationCode.Create(
+            LocationCode.MinAisle + 1,
+            LocationCode.MinBay,
+            LocationCode.MinLevel));
 
     [Fact]
     public void CreateReceipt_ValidInput_ReturnsReceiptWithAllData()
@@ -856,10 +859,7 @@ public class StockMovementTests
         // Arrange
         var item = CreateItem();
         var source = CreateLocation();
-        var destination = CreateLocation(LocationCode.Create(
-                                LocationCode.MinAisle + 1,
-                                LocationCode.MinBay,
-                                LocationCode.MinLevel));
+        var destination = CreateOtherLocation();
         decimal quantity = 5;
         var documentDate = DefaultDocumentDate;
         var recordedAt = DefaultRecordedAt;
@@ -901,5 +901,243 @@ public class StockMovementTests
         Assert.NotNull(transferOut.TransferId);
         Assert.Equal(transferOut.TransferId, transferIn.TransferId);
         Assert.NotEqual(transferOut.Id, transferIn.Id);
+    }
+
+    [Fact]
+    public void CreateTransfer_NullItem_ThrowsArgumentNullException()
+    {
+        // Arrange
+        Item? item = null;
+        var source = CreateLocation();
+        var destination = CreateOtherLocation();
+        decimal quantity = 5;
+        var documentDate = DefaultDocumentDate;
+        var recordedAt = DefaultRecordedAt;
+        string recordedBy = "test_user";
+
+        // Act
+        var exception = Assert.Throws<ArgumentNullException>(() => StockMovement.CreateTransfer(
+            item!,
+            source,
+            destination,
+            quantity,
+            documentDate,
+            recordedAt,
+            recordedBy));
+
+        // Assert
+        Assert.Equal("item", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateTransfer_NullSource_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var item = CreateItem();
+        Location? source = null;
+        var destination = CreateOtherLocation();
+        decimal quantity = 5;
+        var documentDate = DefaultDocumentDate;
+        var recordedAt = DefaultRecordedAt;
+        string recordedBy = "test_user";
+
+        // Act
+        var exception = Assert.Throws<ArgumentNullException>(() => StockMovement.CreateTransfer(
+            item,
+            source!,
+            destination,
+            quantity,
+            documentDate,
+            recordedAt,
+            recordedBy));
+
+        // Assert
+        Assert.Equal("source", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateTransfer_NullDestination_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var item = CreateItem();
+        var source = CreateLocation();
+        Location? destination = null;
+        decimal quantity = 5;
+        var documentDate = DefaultDocumentDate;
+        var recordedAt = DefaultRecordedAt;
+        string recordedBy = "test_user";
+
+        // Act
+        var exception = Assert.Throws<ArgumentNullException>(() => StockMovement.CreateTransfer(
+            item,
+            source,
+            destination!,
+            quantity,
+            documentDate,
+            recordedAt,
+            recordedBy));
+
+        // Assert
+        Assert.Equal("destination", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void CreateTransfer_MissingRecordedBy_ThrowsArgumentException(string? recordedBy)
+    {
+        // Arrange
+        var item = CreateItem();
+        var source = CreateLocation();
+        var destination = CreateOtherLocation();
+        decimal quantity = 5;
+        var documentDate = DefaultDocumentDate;
+        var recordedAt = DefaultRecordedAt;
+
+        // Act
+        var exception = Assert.ThrowsAny<ArgumentException>(() => StockMovement.CreateTransfer(
+            item,
+            source,
+            destination,
+            quantity,
+            documentDate,
+            recordedAt,
+            recordedBy!));
+
+        // Assert
+        Assert.Equal("recordedBy", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreateTransfer_InactiveItem_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var item = CreateItem();
+        item.Discontinue();
+        item.Deactivate(Quantity.Zero);
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(item: item));
+
+        // Assert
+        Assert.Equal("Movement type TransferOut is not allowed for item VALID-SKU with status Inactive.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_InactiveSourceLocation_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var source = CreateLocation();
+        source.Deactivate(isEmpty: true);
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(source: source));
+
+        // Assert
+        Assert.Equal("Location 001-01-00 with status Inactive does not allow stock movements.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_InactiveDestinationLocation_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var destination = CreateOtherLocation();
+        destination.Deactivate(isEmpty: true);
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(destination: destination));
+
+        // Assert
+        Assert.Equal("Location 002-01-00 with status Inactive does not allow stock movements.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_SameSourceAndDestination_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var source = CreateLocation();
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(
+            source: source,
+            destination: source));
+
+        // Assert
+        Assert.Equal("Source and destination locations must be different for a transfer.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_ZeroQuantity_ThrowsBusinessRuleException()
+    {
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(quantity: 0));
+
+        // Assert
+        Assert.Equal("Quantity must be greater than zero.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_DecimalQuantityForWholeUnit_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        decimal quantity = 1.5m;
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(quantity: quantity));
+
+        // Assert
+        Assert.Equal("Quantity for Box cannot have more than 0 decimal places.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_DocumentDateAfterRecordingDate_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var documentDate = new DateOnly(2026, 11, 11);
+        var recordedAt = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.FromHours(2));
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(
+            documentDate: documentDate,
+            recordedAt: recordedAt));
+
+        // Assert
+        Assert.Equal("Document date 2026-11-11 cannot be after recording date 2026-11-10.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateTransfer_DiscontinuedItem_ReturnsOutAndIn()
+    {
+        // Arrange
+        var item = CreateItem();
+        item.Discontinue();
+
+        // Act
+        var (transferOut, transferIn) = CreateTransfer(item: item);
+
+        // Assert
+        Assert.Equal(MovementType.TransferOut, transferOut.Type);
+        Assert.Equal(MovementType.TransferIn, transferIn.Type);
+        Assert.Equal(item.Id, transferOut.ItemId);
+        Assert.Equal(item.Id, transferIn.ItemId);
+        Assert.NotNull(transferOut.TransferId);
+        Assert.Equal(transferOut.TransferId, transferIn.TransferId);
+    }
+
+    [Fact]
+    public void CreateTransfer_SameLocationAndZeroQuantity_ThrowsSameLocationErrorFirst()
+    {
+        // Arrange
+        var source = CreateLocation();
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => CreateTransfer(
+            source: source,
+            destination: source,
+            quantity: 0));
+
+        // Assert
+        Assert.Equal("Source and destination locations must be different for a transfer.", exception.Message);
     }
 }
