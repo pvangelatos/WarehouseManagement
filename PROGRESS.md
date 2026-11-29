@@ -34,6 +34,7 @@
 - [x] 2.5d-1 StockMovement.CreateAdjustment + test helper CreateAdjustment + tests (guards, τύπος, αιτιολογία, κατάσταση, κοινοί έλεγχοι, σειρά ελέγχων) (BR-15, BR-28, BR-41, BR-44)
 - [x] 2.5d-2a StockMovement.CreateTransfer + TransferId + test helper CreateTransfer + test ValidInput (BR-40, BR-44)
 - [x] 2.5d-2b Tests αποτυχίας CreateTransfer + helper CreateOtherLocation (guards, ίδια θέση, κατάσταση υλικού/θέσεων, κοινοί έλεγχοι, σειρά ελέγχων) (BR-28, BR-40, BR-44)
+- [x] 2.5e-1 docs/domain.md BR-45 + πεδία Reversal (ReversedMovementId, ReversedMovementType, ReversalReason) + MovementDirection.Opposite + property Direction + tests (BR-36, BR-42, BR-45) 
 
 ## Αποφάσεις
 | Θέμα | Απόφαση | Αιτιολόγηση |
@@ -117,7 +118,13 @@
 | Μεταφορά (BR-40) | Μία factory `CreateTransfer(item, source, destination, ...)` που επιστρέφει named tuple `(Out, In)`, με κοινό `TransferId` που φτιάχνεται μέσα στη factory | Οι δύο κινήσεις δημιουργούνται πάντα μαζί, αφού ο constructor είναι private. Το named tuple δείχνει ποια είναι ποια χωρίς νέο τύπο. Aggregate `Transfer` μόνο αν η μεταφορά αποκτήσει δική της κατάσταση (π.χ. διαμετακόμιση) |
 | Έλεγχοι εκτός factory μεταφοράς | Ένα υλικό ανά θέση (BR-35) και αρνητικό απόθεμα στην προέλευση (BR-01) ελέγχονται στο Application | Χρειάζονται γνώση του αποθέματος, που η κίνηση δεν έχει |
 | Εύρος factory tests | Κάθε factory ελέγχεται μόνο για ό,τι προσθέτει η ίδια (π.χ. «> 0», μονάδα του υλικού)· κανόνες του `Quantity` όπως η αρνητική τιμή ελέγχονται μόνο στο `QuantityTests` | Ένας κανόνας, ένα σημείο ελέγχου· τα factory tests μένουν συνεπή μεταξύ τους και δεν σπάνε μαζικά όταν αλλάζει το `Quantity` |
+| Δεδομένα κατάστασης στον Reversal | Η factory δέχεται την αρχική κίνηση, το `Item` και το `Location`, και ελέγχει ότι τα `Id` τους ταιριάζουν με την κίνηση (`ArgumentException` αν όχι) | Η κίνηση κρατά μόνο `ItemId`/`LocationId`, ενώ ο BR-44 χρειάζεται την κατάσταση· ασύμβατο ζευγάρι είναι λάθος του caller, όχι του χρήστη. Ίδιο μοτίβο με το `Deactivate(Quantity currentStock)` |
+| Κατεύθυνση του Reversal | Πεδίο `ReversedMovementType` μόνο στον Reversal και υπολογιζόμενο property `Direction` στο `StockMovement` (αντίθετη του αρχικού τύπου για Reversal, `Type.Direction()` για τις άλλες) | Η κίνηση ξέρει την κατεύθυνσή της χωρίς query (Information Expert)· αποφεύγονται νέοι τύποι ανά αντιλογισμό και διπλή πληροφορία σε όλες τις κινήσεις |
+| Reversal χωρίς αρχικό τύπο | Στο `Direction` ρητό `InvalidOperationException` με το `Id`, όχι `!.Value` | Δεν μπορεί να συμβεί λόγω private constructor· αν συμβεί (π.χ. λάθος mapping), το μήνυμα λέει τι έσπασε. Ο κλάδος δεν ελέγχεται με test, γιατί το Domain δεν επιτρέπει να φτιαχτεί τέτοια κίνηση |
+| Αντιλογισμός μεταφοράς | Ξεχωριστή `CreateTransferReversal(out, in, ...)` που επιστρέφει tuple· η `CreateReversal` απορρίπτει `TransferOut`/`TransferIn` | Ο BR-43 («ποτέ μόνο η μία») προστατεύεται από το API και όχι από τον caller, όπως στο `CreateTransfer` |
+| Μία κίνηση αντιστρέφεται μία φορά (BR-05) | Έλεγχος στο Application με query, και unique index στο `ReversedMovementId` στη Φάση 4· το Domain ελέγχει μόνο ότι η αρχική κίνηση δεν είναι Reversal (BR-43) | Η αρχική κίνηση είναι αμετάβλητη (BR-04) και δεν ξέρει ότι αντιστράφηκε· το index καλύπτει ταυτόχρονα requests |
+| Πληρότητα tests `ValidInput` | Κάθε `ValidInput` ελέγχει κάθε property της κίνησης, και τα `null` | Όταν προστίθεται πεδίο, φαίνεται αμέσως ποια factory δεν το καλύπτει |
 
 ## Επόμενο βήμα
-Task 2.5e: StockMovement.CreateReversal (BR-05, BR-42, BR-43).
-Μετά: 2.5f PR feature/2.5-stock-movement → main.
+Task 2.5e-2: StockMovement.CreateReversal + test helper CreateReversal + test ValidInput (BR-05, BR-42, BR-43, BR-44, BR-45).
+Μετά: 2.5e-3 tests αποτυχίας CreateReversal, 2.5e-4 CreateTransferReversal, 2.5f PR.
