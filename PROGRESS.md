@@ -35,6 +35,7 @@
 - [x] 2.5d-2a StockMovement.CreateTransfer + TransferId + test helper CreateTransfer + test ValidInput (BR-40, BR-44)
 - [x] 2.5d-2b Tests αποτυχίας CreateTransfer + helper CreateOtherLocation (guards, ίδια θέση, κατάσταση υλικού/θέσεων, κοινοί έλεγχοι, σειρά ελέγχων) (BR-28, BR-40, BR-44)
 - [x] 2.5e-1 docs/domain.md BR-45 + πεδία Reversal (ReversedMovementId, ReversedMovementType, ReversalReason) + MovementDirection.Opposite + property Direction + tests (BR-36, BR-42, BR-45) 
+- [x] 2.5e-2 StockMovement.CreateReversal + ValidateReversalDocumentDate + test helper CreateReversal + tests ValidInput και Direction (BR-38, BR-42, BR-43, BR-44, BR-45)
 
 ## Αποφάσεις
 | Θέμα | Απόφαση | Αιτιολόγηση |
@@ -124,7 +125,11 @@
 | Αντιλογισμός μεταφοράς | Ξεχωριστή `CreateTransferReversal(out, in, ...)` που επιστρέφει tuple· η `CreateReversal` απορρίπτει `TransferOut`/`TransferIn` | Ο BR-43 («ποτέ μόνο η μία») προστατεύεται από το API και όχι από τον caller, όπως στο `CreateTransfer` |
 | Μία κίνηση αντιστρέφεται μία φορά (BR-05) | Έλεγχος στο Application με query, και unique index στο `ReversedMovementId` στη Φάση 4· το Domain ελέγχει μόνο ότι η αρχική κίνηση δεν είναι Reversal (BR-43) | Η αρχική κίνηση είναι αμετάβλητη (BR-04) και δεν ξέρει ότι αντιστράφηκε· το index καλύπτει ταυτόχρονα requests |
 | Πληρότητα tests `ValidInput` | Κάθε `ValidInput` ελέγχει κάθε property της κίνησης, και τα `null` | Όταν προστίθεται πεδίο, φαίνεται αμέσως ποια factory δεν το καλύπτει |
+| Μηνύματα `BusinessRuleException` | Σε γλώσσα domain, χωρίς ονόματα μεθόδων ή όρους όπως null (π.χ. «Reversal reason is required.») | Τα μηνύματα αυτά φτάνουν στον χρήστη μέσω API· τα `ArgumentException` είναι για προγραμματιστές και μπορούν να έχουν τεχνικές λεπτομέρειες (Id, ονόματα) |
+| Helper με εξαρτώμενα defaults (`CreateReversal`) | Block body με `??=`, με σειρά: item και location, μετά η αρχική κίνηση με αυτά, μετά η factory. Αν δοθεί `original`, δίνονται και τα item/location του | Τα defaults πρέπει να ταιριάζουν μεταξύ τους· από `ItemId` δεν βρίσκεται `Item` στο Domain |
+| Defaults στους test helpers | Σταθερές τιμές, χωρίς υπολογισμό από άλλες παραμέτρους (εξαίρεση: `documentDate` από την αρχική κίνηση στο Reversal) | Ένας helper που «διορθώνει» τις τιμές κρύβει τους κανόνες που ελέγχει το test (π.χ. ο BR-38 δεν θα αποτύγχανε ποτέ) |
+| Κλήση factory στα tests | Απευθείας μόνο στα `ValidInput`· σε όλα τα άλλα μέσω helper με τις τιμές που μετράνε | Στο `ValidInput` φαίνονται όλες οι παράμετροι· στα υπόλοιπα ο αναγνώστης βλέπει μόνο ό,τι επηρεάζει το σενάριο |
 
 ## Επόμενο βήμα
-Task 2.5e-2: StockMovement.CreateReversal + test helper CreateReversal + test ValidInput (BR-05, BR-42, BR-43, BR-44, BR-45).
-Μετά: 2.5e-3 tests αποτυχίας CreateReversal, 2.5e-4 CreateTransferReversal, 2.5f PR.
+Task 2.5e-3: Tests αποτυχίας CreateReversal (guards, mismatch item/location, Reversal και Transfer ως αρχική κίνηση, κατάσταση υλικού/θέσης, αιτιολογία, BR-38, BR-45, σειρά ελέγχων).
+Μετά: 2.5e-4 CreateTransferReversal, 2.5f PR.
