@@ -19,6 +19,10 @@ public sealed class StockMovement
 
     public Guid? TransferId { get; }
 
+    public Guid? ReversedMovementId { get; }
+    public MovementType? ReversedMovementType { get; }
+    public string? ReversalReason { get; }
+
     private StockMovement(
         Guid id,
         Guid itemId,
@@ -30,7 +34,10 @@ public sealed class StockMovement
         string recordedBy,
         SupplierDocument? supplierDocument,
         AdjustmentReason? adjustmentReason,
-        Guid? transferId)
+        Guid? transferId,
+        Guid? reversedMovementId,
+        MovementType? reversedMovementType,
+        string? reversalReason)
     {
         Id = id;
         ItemId = itemId;
@@ -43,6 +50,9 @@ public sealed class StockMovement
         SupplierDocument = supplierDocument;
         AdjustmentReason = adjustmentReason;
         TransferId = transferId;
+        ReversedMovementId = reversedMovementId;
+        ReversedMovementType = reversedMovementType;
+        ReversalReason = reversalReason;
     }
 
     public static StockMovement CreateReceipt(
@@ -78,7 +88,10 @@ public sealed class StockMovement
             recordedBy,
             supplierDocument,
             adjustmentReason: null,
-            transferId: null);
+            transferId: null,
+            reversedMovementId: null,
+            reversedMovementType: null,
+            reversalReason: null);
     }
 
     public static StockMovement CreateIssue(
@@ -112,7 +125,10 @@ public sealed class StockMovement
             recordedBy,
             supplierDocument: null,
             adjustmentReason: null,
-            transferId: null);
+            transferId: null,
+            reversedMovementId: null,
+            reversedMovementType: null,
+            reversalReason: null);
     }
 
     public static StockMovement CreateAdjustment(
@@ -153,7 +169,10 @@ public sealed class StockMovement
             recordedBy,
             supplierDocument: null,
             adjustmentReason: adjustmentReason,
-            transferId: null);
+            transferId: null,
+            reversedMovementId: null,
+            reversedMovementType: null,
+            reversalReason: null);
     }
 
     public static (StockMovement Out, StockMovement In) CreateTransfer(
@@ -194,7 +213,10 @@ public sealed class StockMovement
             recordedBy,
             supplierDocument: null,
             adjustmentReason: null,
-            transferId: transferId);
+            transferId: transferId,
+            reversedMovementId: null,
+            reversedMovementType: null,
+            reversalReason: null);
 
         StockMovement transferIn = new StockMovement(
             Guid.CreateVersion7(),
@@ -207,7 +229,10 @@ public sealed class StockMovement
             recordedBy,
             supplierDocument: null,
             adjustmentReason: null,
-            transferId: transferId);
+            transferId: transferId,
+            reversedMovementId: null,
+            reversedMovementType: null,
+            reversalReason: null);
 
         return (transferOut, transferIn);
     }
