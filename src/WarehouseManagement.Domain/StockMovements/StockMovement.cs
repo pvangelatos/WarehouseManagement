@@ -22,6 +22,7 @@ public sealed class StockMovement
     public Guid? ReversedMovementId { get; }
     public MovementType? ReversedMovementType { get; }
     public string? ReversalReason { get; }
+
     public MovementDirection Direction => Type is MovementType.Reversal
         ? (ReversedMovementType ?? throw new InvalidOperationException($"Reversal movement {Id} has no reversed movement type.")).Direction().Opposite()
         : Type.Direction();
@@ -240,6 +241,63 @@ public sealed class StockMovement
         return (transferOut, transferIn);
     }
 
+    public static StockMovement CreateReversal(
+        StockMovement original,
+        Item item,
+        Location location,
+        string reason,
+        DateOnly documentDate,
+        DateTimeOffset recordedAt,
+        string recordedBy)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(location);
+        ArgumentException.ThrowIfNullOrWhiteSpace(recordedBy);
+
+        if (item.Id != original.ItemId)
+            throw new ArgumentException(
+                $"Item mismatch for reversal. Provided item {item.Sku.Value} ({item.Id}) does not match original item ({original.ItemId}).",
+                nameof(item));
+
+        if (location.Id != original.LocationId)
+            throw new ArgumentException(
+                $"Location mismatch for reversal. Provided location {location.Code} ({location.Id}) does not match original location ({original.LocationId}).",
+                nameof(location));
+
+        if (original.Type is MovementType.Reversal)
+            throw new BusinessRuleException($"Cannot reverse a reversal movement {original.Id}.");
+
+        if (original.Type is MovementType.TransferIn or MovementType.TransferOut)
+            throw new BusinessRuleException($"Transfer movement {original.Id} can only be reversed together with its paired movement.");
+
+        ValidateItemStatus(item, MovementType.Reversal);
+        ValidateLocationStatus(location);
+
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new BusinessRuleException("Reversal reason is required.");
+
+        ValidateReversalDocumentDate(documentDate, original);
+
+        ValidateDocumentDate(documentDate, recordedAt);
+
+        return new StockMovement(
+            Guid.CreateVersion7(),
+            original.ItemId,
+            original.LocationId,
+            MovementType.Reversal,
+            original.Quantity,
+            documentDate,
+            recordedAt,
+            recordedBy,
+            supplierDocument: null,
+            adjustmentReason: null,
+            transferId: null,
+            reversedMovementId: original.Id,
+            reversedMovementType: original.Type,
+            reversalReason: reason);
+    }
+
     private static void ValidateItemStatus(Item item, MovementType movementType)
     {
         if (!movementType.IsAllowedFor(item.Status))
@@ -275,5 +333,12 @@ public sealed class StockMovement
         if (documentDate > recordedDate)
             throw new BusinessRuleException(
                 $"Document date {documentDate:yyyy-MM-dd} cannot be after recording date {recordedDate:yyyy-MM-dd}.");
+    }
+
+    private static void ValidateReversalDocumentDate(DateOnly documentDate, StockMovement original)
+    {
+        if (documentDate < original.DocumentDate)
+            throw new BusinessRuleException(
+                $"Reversal document date {documentDate:yyyy-MM-dd} cannot be before the original movement's document date {original.DocumentDate:yyyy-MM-dd}.");
     }
 }
