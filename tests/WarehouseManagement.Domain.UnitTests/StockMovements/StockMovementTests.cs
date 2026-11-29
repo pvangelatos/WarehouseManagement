@@ -131,6 +131,10 @@ public class StockMovementTests
         Assert.Equal(recordedBy, stockMovement.RecordedBy);
         Assert.Equal(supplierDocument, stockMovement.SupplierDocument);
         Assert.Null(stockMovement.TransferId);
+        Assert.Null(stockMovement.ReversedMovementId);
+        Assert.Null(stockMovement.ReversedMovementType);
+        Assert.Null(stockMovement.ReversalReason);
+        Assert.Null(stockMovement.AdjustmentReason);
     }
 
     [Fact]
@@ -444,6 +448,10 @@ public class StockMovementTests
         Assert.Equal(recordedBy, stockMovement.RecordedBy);
         Assert.Null(stockMovement.SupplierDocument);
         Assert.Null(stockMovement.TransferId);
+        Assert.Null(stockMovement.ReversedMovementId);
+        Assert.Null(stockMovement.ReversedMovementType);
+        Assert.Null(stockMovement.ReversalReason);
+        Assert.Null(stockMovement.AdjustmentReason);
     }
 
     [Fact]
@@ -624,6 +632,9 @@ public class StockMovementTests
         Assert.Equal(recordedBy, stockMovement.RecordedBy);
         Assert.Null(stockMovement.SupplierDocument);
         Assert.Null(stockMovement.TransferId);
+        Assert.Null(stockMovement.ReversedMovementId);
+        Assert.Null(stockMovement.ReversedMovementType);
+        Assert.Null(stockMovement.ReversalReason);
     }
 
     [Fact]
@@ -886,6 +897,9 @@ public class StockMovementTests
         Assert.Equal(recordedBy, transferOut.RecordedBy);
         Assert.Null(transferOut.AdjustmentReason);
         Assert.Null(transferOut.SupplierDocument);
+        Assert.Null(transferOut.ReversedMovementId);
+        Assert.Null(transferOut.ReversedMovementType);
+        Assert.Null(transferOut.ReversalReason);
 
         Assert.NotEqual(Guid.Empty, transferIn.Id);
         Assert.Equal(MovementType.TransferIn, transferIn.Type);
@@ -897,6 +911,9 @@ public class StockMovementTests
         Assert.Equal(recordedBy, transferIn.RecordedBy);
         Assert.Null(transferIn.AdjustmentReason);
         Assert.Null(transferIn.SupplierDocument);
+        Assert.Null(transferIn.ReversedMovementId);
+        Assert.Null(transferIn.ReversedMovementType);
+        Assert.Null(transferIn.ReversalReason);
 
         Assert.NotNull(transferOut.TransferId);
         Assert.Equal(transferOut.TransferId, transferIn.TransferId);
@@ -1139,5 +1156,56 @@ public class StockMovementTests
 
         // Assert
         Assert.Equal("Source and destination locations must be different for a transfer.", exception.Message);
+    }
+
+    [Fact]
+    public void Direction_Receipt_ReturnsIn()
+    {
+        // Act
+        var direction = CreateReceipt().Direction;
+
+        // Assert
+        Assert.Equal(MovementDirection.In, direction);
+    }
+
+    [Fact]
+    public void Direction_Issue_ReturnsOut()
+    {
+        // Act
+        var direction = CreateIssue().Direction;
+
+        // Assert
+        Assert.Equal(MovementDirection.Out, direction);
+    }
+
+    [Fact]
+    public void Direction_AdjustmentIncrease_ReturnsIn()
+    {
+        // Act
+        var direction = CreateAdjustment(type: MovementType.AdjustmentIncrease).Direction;
+
+        // Assert
+        Assert.Equal(MovementDirection.In, direction);
+    }
+
+    [Fact]
+    public void Direction_AdjustmentDecrease_ReturnsOut()
+    {
+        // Act
+        var direction = CreateAdjustment(type: MovementType.AdjustmentDecrease).Direction;
+
+        // Assert
+        Assert.Equal(MovementDirection.Out, direction);
+    }
+
+    [Fact]
+    public void Direction_Transfer_ReturnsOutForSourceInForDestination()
+    {
+        // Act
+        var (transferOut, transferIn) = CreateTransfer();
+
+        // Assert
+        Assert.Equal(MovementDirection.Out, transferOut.Direction);
+        Assert.Equal(MovementDirection.In, transferIn.Direction);
     }
 }

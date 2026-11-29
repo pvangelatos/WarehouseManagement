@@ -22,6 +22,9 @@ public sealed class StockMovement
     public Guid? ReversedMovementId { get; }
     public MovementType? ReversedMovementType { get; }
     public string? ReversalReason { get; }
+    public MovementDirection Direction => Type is MovementType.Reversal
+        ? (ReversedMovementType ?? throw new InvalidOperationException($"Reversal movement {Id} has no reversed movement type.")).Direction().Opposite()
+        : Type.Direction();
 
     private StockMovement(
         Guid id,
