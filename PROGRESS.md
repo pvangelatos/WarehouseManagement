@@ -33,6 +33,7 @@
 - [x] 2.5c-3b Refactoring κοινών ελέγχων StockMovement + MovementType.IsAllowedFor (BR-44) + test σειράς ελέγχων στη CreateIssue
 - [x] 2.5d-1 StockMovement.CreateAdjustment + test helper CreateAdjustment + tests (guards, τύπος, αιτιολογία, κατάσταση, κοινοί έλεγχοι, σειρά ελέγχων) (BR-15, BR-28, BR-41, BR-44)
 - [x] 2.5d-2a StockMovement.CreateTransfer + TransferId + test helper CreateTransfer + test ValidInput (BR-40, BR-44)
+- [x] 2.5d-2b Tests αποτυχίας CreateTransfer + helper CreateOtherLocation (guards, ίδια θέση, κατάσταση υλικού/θέσεων, κοινοί έλεγχοι, σειρά ελέγχων) (BR-28, BR-40, BR-44)
 
 ## Αποφάσεις
 | Θέμα | Απόφαση | Αιτιολόγηση |
@@ -115,7 +116,8 @@
 | Test σειράς ελέγχων στη `CreateAdjustment` | Inactive item + αιτιολογία που δεν επιτρέπεται | Η αιτιολογία είναι ο μόνος έλεγχος που υπάρχει μόνο στο Adjustment· το test αποδεικνύει ότι μπήκε μετά τον έλεγχο κατάστασης |
 | Μεταφορά (BR-40) | Μία factory `CreateTransfer(item, source, destination, ...)` που επιστρέφει named tuple `(Out, In)`, με κοινό `TransferId` που φτιάχνεται μέσα στη factory | Οι δύο κινήσεις δημιουργούνται πάντα μαζί, αφού ο constructor είναι private. Το named tuple δείχνει ποια είναι ποια χωρίς νέο τύπο. Aggregate `Transfer` μόνο αν η μεταφορά αποκτήσει δική της κατάσταση (π.χ. διαμετακόμιση) |
 | Έλεγχοι εκτός factory μεταφοράς | Ένα υλικό ανά θέση (BR-35) και αρνητικό απόθεμα στην προέλευση (BR-01) ελέγχονται στο Application | Χρειάζονται γνώση του αποθέματος, που η κίνηση δεν έχει |
+| Εύρος factory tests | Κάθε factory ελέγχεται μόνο για ό,τι προσθέτει η ίδια (π.χ. «> 0», μονάδα του υλικού)· κανόνες του `Quantity` όπως η αρνητική τιμή ελέγχονται μόνο στο `QuantityTests` | Ένας κανόνας, ένα σημείο ελέγχου· τα factory tests μένουν συνεπή μεταξύ τους και δεν σπάνε μαζικά όταν αλλάζει το `Quantity` |
 
 ## Επόμενο βήμα
-Task 2.5d-2b: Tests αποτυχίας CreateTransfer (guards, ίδια θέση, κατάσταση υλικού/θέσεων, ποσότητα, ημερομηνία, σειρά ελέγχων).
-Μετά: 2.5e Reversal, 2.5f PR.
+Task 2.5e: StockMovement.CreateReversal (BR-05, BR-42, BR-43).
+Μετά: 2.5f PR feature/2.5-stock-movement → main.
